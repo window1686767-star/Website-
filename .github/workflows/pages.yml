@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      reset_counts:
+        description: "Set every download number back to 0 (the files are re-uploaded)"
+        type: boolean
+        default: false
 
 concurrency:
   group: pages
@@ -36,6 +41,10 @@ jobs:
         run: |
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" \
             --title "Downloads" --notes "Files offered on the website. The download numbers on the site come from this release." --latest=false
+          if [ "${{ github.event.inputs.reset_counts }}" = "true" ]; then
+            echo "Resetting download numbers: deleting the old copies so GitHub starts counting from 0"
+            for n in $(gh release view "$TAG" --json assets -q '.assets[].name'); do gh release delete-asset "$TAG" "$n" -y; done
+          fi
           existing=$(gh release view "$TAG" --json assets -q '.assets[].name')
           for f in dist/*; do
             name=$(basename "$f")

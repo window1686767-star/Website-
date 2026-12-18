@@ -172,7 +172,7 @@ h1{
   </section>
 </main>
 
-<script src="config.js"></script>
+<script src="config.js?v=2"></script>
 <script>
 (function(){
   var CFG=window.SITE||{files:{}}, REL=CFG.release||null, base=(CFG.counterUrl||'').replace(/\/$/,'');
@@ -204,6 +204,7 @@ h1{
   }
   function localGet(id){return parseInt(localStorage.getItem('pl_count_'+id)||'0',10)||0}
   /* Same number for everybody: GitHub counts the downloads of the release files */
+  var lastTap={};
   function fetchRelease(){
     return fetch('https://api.github.com/repos/'+REL.repo+'/releases/tags/'+REL.tag,{headers:{Accept:'application/vnd.github+json'}})
       .then(function(r){if(!r.ok)throw 0;return r.json()})
@@ -212,12 +213,17 @@ h1{
         try{localStorage.setItem('pl_rel_cache',JSON.stringify(by))}catch(e){}
         Object.keys(CFG.files).forEach(function(id){
           var n=by[CFG.files[id].asset]||0;
-          counts[id]=Math.max(counts[id]||0,n); render(id,true);
+          // GitHub's number is the truth; keep my own +1 only for a few seconds after I tapped download
+          counts[id]=(Date.now()-(lastTap[id]||0)<20000)?Math.max(counts[id]||0,n):n; render(id,true);
         });
       });
   }
   function load(){
     if(REL){
+      // forget every number an older version of the page saved in this browser
+      try{if(localStorage.getItem('pl_epoch')!==String(CFG.epoch||'')){
+        Object.keys(localStorage).forEach(function(k){if(/^pl_(count_|rel_cache)/.test(k))localStorage.removeItem(k)});
+        localStorage.setItem('pl_epoch',String(CFG.epoch||''))}}catch(e){}
       // show the last number this browser saw straight away (GitHub limits how often one network may ask)
       try{var c=JSON.parse(localStorage.getItem('pl_rel_cache')||'{}');
         Object.keys(CFG.files).forEach(function(id){counts[id]=c[CFG.files[id].asset]||0;render(id)})}catch(e){}
@@ -231,7 +237,7 @@ h1{
     });
   }
   function bump(id){
-    counts[id]=(counts[id]||0)+1; render(id,true);
+    counts[id]=(counts[id]||0)+1; render(id,true); lastTap[id]=Date.now();
     if(REL){setTimeout(function(){fetchRelease().catch(function(){})},6000);return}   // GitHub does the real counting
     if(!base){try{localStorage.setItem('pl_count_'+id,counts[id])}catch(e){}return}
     var body={};body[id]={'.sv':{increment:1}};

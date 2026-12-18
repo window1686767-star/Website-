@@ -7,6 +7,7 @@
    Files that are already in the release are kept, so their download counts are never reset.
    For a brand new version use a new file name (counts are stored per file). */
 window.SITE = {
+  epoch: 2,   // change this number and every visitor's browser forgets the numbers it remembered
   release: { repo: "window1686767-star/Website-", tag: "files-v1" },
   files: {
     launcher: { label: "Download Launcher",                                     asset: "PremiumLauncher-1_0_1.apk" },
