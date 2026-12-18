@@ -209,6 +209,7 @@ h1{
       .then(function(r){if(!r.ok)throw 0;return r.json()})
       .then(function(rel){
         var by={};(rel.assets||[]).forEach(function(a){by[a.name]=a.download_count});
+        try{localStorage.setItem('pl_rel_cache',JSON.stringify(by))}catch(e){}
         Object.keys(CFG.files).forEach(function(id){
           var n=by[CFG.files[id].asset]||0;
           counts[id]=Math.max(counts[id]||0,n); render(id,true);
@@ -217,7 +218,10 @@ h1{
   }
   function load(){
     if(REL){
-      fetchRelease().catch(function(){Object.keys(CFG.files).forEach(function(id){counts[id]=counts[id]||0;render(id)})});
+      // show the last number this browser saw straight away (GitHub limits how often one network may ask)
+      try{var c=JSON.parse(localStorage.getItem('pl_rel_cache')||'{}');
+        Object.keys(CFG.files).forEach(function(id){counts[id]=c[CFG.files[id].asset]||0;render(id)})}catch(e){}
+      fetchRelease().catch(function(){});
       return;
     }
     Object.keys(CFG.files).forEach(function(id){
