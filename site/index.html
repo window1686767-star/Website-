@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Premium Launcher</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#04101a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#f2fbff; --dim:rgba(242,251,255,.72);
+  --glass:rgba(255,255,255,.09); --edge:rgba(255,255,255,.30);
+  --mint:#5dffc4; --cyan:#4fd8ff; --violet:#9b7bff; --rose:#ff7bd5;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{
+  font-family:'Inter',system-ui,sans-serif;color:var(--ink);background:#030b12;
+  overflow:hidden;-webkit-tap-highlight-color:transparent;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+/* ---------- aurora ---------- */
+.aurora{position:fixed;inset:0;overflow:hidden;background:
+  radial-gradient(120% 80% at 50% 110%,#0b2a3a 0%,#051521 45%,#030b12 100%)}
+.band{position:absolute;left:-25%;width:150%;height:55%;filter:blur(55px);mix-blend-mode:screen;opacity:.75;border-radius:50%}
+.b1{top:-12%;background:linear-gradient(90deg,transparent,var(--mint),var(--cyan),transparent);animation:sway1 16s ease-in-out infinite alternate}
+.b2{top:8%;background:linear-gradient(90deg,transparent,var(--violet),var(--rose),transparent);opacity:.55;animation:sway2 21s ease-in-out infinite alternate}
+.b3{top:22%;background:linear-gradient(90deg,transparent,var(--cyan),var(--mint),transparent);opacity:.4;animation:sway3 26s ease-in-out infinite alternate}
+.curtain{position:absolute;inset:0;mix-blend-mode:screen;opacity:.5;
+  background:repeating-linear-gradient(90deg,transparent 0 38px,rgba(93,255,196,.10) 46px,transparent 70px);
+  -webkit-mask-image:linear-gradient(#000 0%,transparent 70%);mask-image:linear-gradient(#000 0%,transparent 70%);
+  animation:drift 30s linear infinite}
+.stars{position:absolute;inset:0;opacity:.6;
+  background-image:radial-gradient(1.5px 1.5px at 20% 30%,#fff,transparent),radial-gradient(1px 1px at 70% 20%,#fff,transparent),
+  radial-gradient(1.5px 1.5px at 85% 60%,#fff,transparent),radial-gradient(1px 1px at 40% 75%,#fff,transparent),
+  radial-gradient(1px 1px at 10% 80%,#fff,transparent),radial-gradient(1.5px 1.5px at 55% 45%,#fff,transparent);
+  animation:twinkle 6s ease-in-out infinite alternate}
+@keyframes sway1{to{transform:translate3d(8%,6%,0) rotate(4deg) scaleY(1.2)}}
+@keyframes sway2{to{transform:translate3d(-10%,-4%,0) rotate(-5deg) scaleY(.85)}}
+@keyframes sway3{to{transform:translate3d(6%,8%,0) rotate(3deg) scaleY(1.15)}}
+@keyframes drift{to{background-position:140px 0}}
+@keyframes twinkle{to{opacity:.25}}
+
+/* ---------- stage + glass window ---------- */
+.stage{position:relative;height:100%;display:grid;place-items:center;padding:16px}
+.screen{position:absolute;inset:0;display:grid;place-items:center;padding:16px;
+  transition:opacity .6s ease,transform .6s cubic-bezier(.2,.8,.2,1),visibility .6s}
+.screen[hidden-screen]{opacity:0;transform:scale(.96);visibility:hidden;pointer-events:none}
+
+.pane{
+  position:relative;width:min(760px,100%);padding:clamp(28px,6vw,64px) clamp(18px,4vw,48px);
+  border-radius:44px;text-align:center;
+  background:linear-gradient(140deg,rgba(255,255,255,.16),rgba(255,255,255,.04) 45%,rgba(255,255,255,.10));
+  border:1px solid var(--edge);
+  -webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(255,255,255,.12),0 30px 80px rgba(0,0,0,.45),0 0 90px rgba(79,216,255,.12);
+  overflow:hidden;
+}
+.pane::before{ /* moving specular sheen */
+  content:"";position:absolute;inset:-40%;pointer-events:none;
+  background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.14) 50%,transparent 58%);
+  animation:sheen 9s ease-in-out infinite}
+@keyframes sheen{0%{transform:translateX(-45%)}100%{transform:translateX(45%)}}
+
+h1{
+  font-family:'Pixelify Sans','Courier New',monospace;font-weight:700;
+  font-size:clamp(28px,6.4vw,58px);line-height:1.15;letter-spacing:.04em;text-transform:uppercase;
+  margin-bottom:clamp(28px,5vw,46px);
+  background:linear-gradient(100deg,#fff 0%,var(--mint) 30%,var(--cyan) 55%,#fff 75%,var(--rose) 100%);
+  background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:shine 7s linear infinite;
+  filter:drop-shadow(0 0 18px rgba(93,255,196,.35));
+}
+@keyframes shine{to{background-position:-250% 0}}
+
+.actions{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.glass-btn{
+  --mx:50%;--my:50%;
+  position:relative;display:flex;align-items:center;justify-content:center;gap:10px;
+  min-height:58px;padding:14px 18px;border-radius:999px;cursor:pointer;
+  font:600 15px/1.2 'Inter',sans-serif;color:var(--ink);text-decoration:none;text-align:center;
+  background:radial-gradient(160px circle at var(--mx) var(--my),rgba(255,255,255,.28),transparent 60%),var(--glass);
+  border:1px solid var(--edge);
+  -webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 10px 28px rgba(0,0,0,.28);
+  transition:transform .35s cubic-bezier(.2,.9,.3,1.3),box-shadow .35s,border-color .35s;
+}
+.glass-btn svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.glass-btn:hover{transform:translateY(-3px) scale(1.03);border-color:rgba(255,255,255,.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 16px 38px rgba(0,0,0,.35),0 0 30px rgba(93,255,196,.28)}
+.glass-btn:active{transform:scale(.97)}
+.glass-btn:focus-visible,.back:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.glass-btn.wide{grid-column:1/-1}
+
+/* ---------- mod screen ---------- */
+.mods{display:grid;gap:16px;width:min(520px,100%);justify-items:stretch}
+.mods .glass-btn{min-height:68px;font-size:16px;border-radius:28px}
+.back{
+  position:absolute;top:max(16px,env(safe-area-inset-top));left:16px;width:48px;height:48px;border-radius:50%;
+  display:grid;place-items:center;color:var(--ink);cursor:pointer;background:var(--glass);border:1px solid var(--edge);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);transition:transform .3s}
+.back:hover{transform:translateX(-3px)}
+.back svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+@media (max-width:560px){
+  .actions{grid-template-columns:1fr}
+  .pane{border-radius:34px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before{animation:none!important;transition-duration:.01s!important}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .pane{background:rgba(12,34,48,.82)} .glass-btn,.back{background:rgba(20,50,66,.8)}
+}
+.count{display:inline-flex;align-items:center;gap:10px;justify-self:center;padding:10px 20px;border-radius:999px;
+  background:var(--glass);border:1px solid var(--edge);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4);font:500 14px 'Inter',sans-serif;color:var(--dim)}
+.count svg{width:18px;height:18px;stroke:var(--mint);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.count b{font:700 20px 'Pixelify Sans',monospace;color:var(--ink);letter-spacing:.04em;min-width:1ch}
+.dl{display:grid;gap:12px}
+.solo{width:min(460px,100%);display:grid;gap:16px}
+.solo .glass-btn{min-height:68px;font-size:16px;border-radius:28px}
+</style>
+</head>
+<body>
+<div class="aurora" aria-hidden="true">
+  <div class="stars"></div><div class="band b1"></div><div class="band b2"></div><div class="band b3"></div><div class="curtain"></div>
+</div>
+
+<main class="stage">
+  <section class="screen" id="home">
+    <div class="pane">
+      <h1>Welcome to<br>Premium Launcher</h1>
+      <nav class="actions">
+        <button class="glass-btn" data-go="launcher" type="button">
+          <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 20h16"/></svg>Download Launcher
+        </button>
+        <button class="glass-btn" data-go="mods" type="button">
+          <svg viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5Zm0 10 9-5M12 12 3 7m9 5v10"/></svg>Mod Build for Fake Tier &amp; Animation Cape
+        </button>
+        <a class="glass-btn" id="discord" href="https://discord.gg/A9zt4KPKd" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24"><path d="M8 8c2.6-1 5.4-1 8 0M7 17c3.2 1.4 6.8 1.4 10 0M8 8l-2 9 2 2m8-11 2 9-2 2M9.5 12.5h.01M14.5 12.5h.01"/></svg>Discord Server
+        </a>
+        <a class="glass-btn" href="https://www.tiktok.com/@qwasin2" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24"><path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5M14 3c.4 2.6 2 4.2 5 4.5"/></svg>TikTok @qwasin2
+        </a>
+      </nav>
+    </div>
+  </section>
+
+  <section class="screen" id="launcher" hidden-screen aria-hidden="true">
+    <button class="back" data-go="home" type="button" aria-label="Back"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+    <div class="solo">
+      <div class="count"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>View Download <b data-count="launcher">0</b></div>
+      <a class="glass-btn" data-dl="launcher" href="#" download><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 20h16"/></svg><span></span></a>
+    </div>
+  </section>
+
+  <section class="screen" id="mods" hidden-screen aria-hidden="true">
+    <button class="back" data-go="home" type="button" aria-label="Back"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+    <div class="mods">
+      <div class="dl">
+        <div class="count"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>View Download <b data-count="mod121">0</b></div>
+        <a class="glass-btn" data-dl="mod121" href="#" download><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 20h16"/></svg><span></span></a>
+      </div>
+      <div class="dl">
+        <div class="count"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>View Download <b data-count="mod26">0</b></div>
+        <a class="glass-btn" data-dl="mod26" href="#" download><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 20h16"/></svg><span></span></a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script>
+(function(){
+  var CFG=window.SITE||{files:{}}, base=(CFG.counterUrl||'').replace(/\/$/,'');
+  var screens=['home','launcher','mods'];
+  function show(name){
+    if(screens.indexOf(name)<0) name='home';
+    screens.forEach(function(id){
+      var el=document.getElementById(id), on=id===name;
+      el.toggleAttribute('hidden-screen',!on); el.setAttribute('aria-hidden',!on);
+    });
+    if(location.hash!=='#'+name) history.replaceState(null,'','#'+name);
+  }
+  document.querySelectorAll('[data-go]').forEach(function(b){b.addEventListener('click',function(){show(b.dataset.go)})});
+  window.addEventListener('hashchange',function(){show(location.hash.slice(1))});
+  show(location.hash.slice(1));
+
+  /* counts */
+  var counts={};
+  function render(id,animate){
+    document.querySelectorAll('[data-count="'+id+'"]').forEach(function(el){
+      var to=counts[id]||0;
+      if(!animate||matchMedia('(prefers-reduced-motion:reduce)').matches){el.textContent=to.toLocaleString();return;}
+      var from=parseInt((el.textContent||'0').replace(/\D/g,''),10)||0, t0=performance.now();
+      (function step(t){var k=Math.min(1,(t-t0)/700);el.textContent=Math.round(from+(to-from)*k).toLocaleString();if(k<1)requestAnimationFrame(step)})(t0);
+    });
+  }
+  function localGet(id){return parseInt(localStorage.getItem('pl_count_'+id)||'0',10)||0}
+  function load(){
+    Object.keys(CFG.files).forEach(function(id){
+      if(!base){try{counts[id]=localGet(id)}catch(e){counts[id]=0}render(id);return}
+      fetch(base+'/counts/'+id+'.json').then(function(r){return r.json()}).then(function(v){counts[id]=Number(v)||0;render(id,true)})
+        .catch(function(){counts[id]=0;render(id)});
+    });
+  }
+  function bump(id){
+    counts[id]=(counts[id]||0)+1; render(id,true);
+    if(!base){try{localStorage.setItem('pl_count_'+id,counts[id])}catch(e){}return}
+    var body={};body[id]={'.sv':{increment:1}};
+    fetch(base+'/counts.json',{method:'PATCH',body:JSON.stringify(body),keepalive:true}).catch(function(){});
+  }
+
+  /* download buttons come from config.js */
+  document.querySelectorAll('[data-dl]').forEach(function(a){
+    var id=a.dataset.dl, f=CFG.files[id]; if(!f) return;
+    a.href=f.src; a.querySelector('span').textContent=f.label;
+    a.addEventListener('click',function(){bump(id)});
+  });
+  load();
+
+  /* light follows the pointer */
+  document.querySelectorAll('.glass-btn').forEach(function(b){
+    b.addEventListener('pointermove',function(e){
+      var r=b.getBoundingClientRect();
+      b.style.setProperty('--mx',(e.clientX-r.left)+'px'); b.style.setProperty('--my',(e.clientY-r.top)+'px');
+    });
+  });
+
+  /* Discord: phones try the app first */
+  document.getElementById('discord').addEventListener('click',function(e){
+    if(!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) return;
+    e.preventDefault(); var t=Date.now();
+    location.href='discord://-/invite/A9zt4KPKd';
+    setTimeout(function(){ if(!document.hidden && Date.now()-t<2500) window.open('https://discord.gg/A9zt4KPKd','_blank'); },1200);
+  });
+})();
+</script>
+</body>
+</html>
