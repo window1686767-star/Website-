@@ -1,2 +1,3 @@
 # the full APK is rebuilt from apk-parts/ by the workflow (GitHub rejects files over 100 MB)
-site/files/*.apk
+dist/
+*.apk

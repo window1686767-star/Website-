@@ -175,7 +175,8 @@ h1{
 <script src="config.js"></script>
 <script>
 (function(){
-  var CFG=window.SITE||{files:{}}, base=(CFG.counterUrl||'').replace(/\/$/,'');
+  var CFG=window.SITE||{files:{}}, REL=CFG.release||null, base=(CFG.counterUrl||'').replace(/\/$/,'');
+  function fileUrl(f){return REL?'https://github.com/'+REL.repo+'/releases/download/'+REL.tag+'/'+f.asset:f.src}
   var screens=['home','launcher','mods'];
   function show(name){
     if(screens.indexOf(name)<0) name='home';
@@ -187,7 +188,9 @@ h1{
   }
   document.querySelectorAll('[data-go]').forEach(function(b){b.addEventListener('click',function(){show(b.dataset.go)})});
   window.addEventListener('hashchange',function(){show(location.hash.slice(1))});
-  show(location.hash.slice(1));
+  // A shared link always opens on the first panel, even if it was copied from another screen
+  history.replaceState(null,'',location.pathname+location.search);
+  show('home');
 
   /* counts */
   var counts={};
@@ -200,7 +203,23 @@ h1{
     });
   }
   function localGet(id){return parseInt(localStorage.getItem('pl_count_'+id)||'0',10)||0}
+  /* Same number for everybody: GitHub counts the downloads of the release files */
+  function fetchRelease(){
+    return fetch('https://api.github.com/repos/'+REL.repo+'/releases/tags/'+REL.tag,{headers:{Accept:'application/vnd.github+json'}})
+      .then(function(r){if(!r.ok)throw 0;return r.json()})
+      .then(function(rel){
+        var by={};(rel.assets||[]).forEach(function(a){by[a.name]=a.download_count});
+        Object.keys(CFG.files).forEach(function(id){
+          var n=by[CFG.files[id].asset]||0;
+          counts[id]=Math.max(counts[id]||0,n); render(id,true);
+        });
+      });
+  }
   function load(){
+    if(REL){
+      fetchRelease().catch(function(){Object.keys(CFG.files).forEach(function(id){counts[id]=counts[id]||0;render(id)})});
+      return;
+    }
     Object.keys(CFG.files).forEach(function(id){
       if(!base){try{counts[id]=localGet(id)}catch(e){counts[id]=0}render(id);return}
       fetch(base+'/counts/'+id+'.json').then(function(r){return r.json()}).then(function(v){counts[id]=Number(v)||0;render(id,true)})
@@ -209,6 +228,7 @@ h1{
   }
   function bump(id){
     counts[id]=(counts[id]||0)+1; render(id,true);
+    if(REL){setTimeout(function(){fetchRelease().catch(function(){})},6000);return}   // GitHub does the real counting
     if(!base){try{localStorage.setItem('pl_count_'+id,counts[id])}catch(e){}return}
     var body={};body[id]={'.sv':{increment:1}};
     fetch(base+'/counts.json',{method:'PATCH',body:JSON.stringify(body),keepalive:true}).catch(function(){});
@@ -217,7 +237,7 @@ h1{
   /* download buttons come from config.js */
   document.querySelectorAll('[data-dl]').forEach(function(a){
     var id=a.dataset.dl, f=CFG.files[id]; if(!f) return;
-    a.href=f.src; a.querySelector('span').textContent=f.label;
+    a.href=fileUrl(f); a.querySelector('span').textContent=f.label;
     a.addEventListener('click',function(){bump(id)});
   });
   load();

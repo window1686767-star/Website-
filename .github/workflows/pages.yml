@@ -5,31 +5,57 @@ on:
     branches: [main]
   workflow_dispatch:
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  deploy:
+  # 1) Put the downloads in a GitHub Release. GitHub counts every download of a release file,
+  #    and the website shows that number, so every visitor sees the same count.
+  release:
     runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: files-v1
+    steps:
+      - uses: actions/checkout@v4
+
+      # GitHub refuses files over 100 MB in git, so the APK is stored in 90 MB parts and joined here.
+      - name: Join the APK
+        run: |
+          mkdir -p dist
+          cat apk-parts/PremiumLauncher-1_0_1.apk.*.part > dist/PremiumLauncher-1_0_1.apk
+          echo "$(cat apk-parts/PremiumLauncher-1_0_1.apk.sha256)  dist/PremiumLauncher-1_0_1.apk" | sha256sum -c -
+          cp release-files/* dist/
+          ls -la dist
+
+      # Files that are already in the release are KEPT, so their download counts are never reset.
+      - name: Publish the files to the release
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" \
+            --title "Downloads" --notes "Files offered on the website. The download numbers on the site come from this release." --latest=false
+          existing=$(gh release view "$TAG" --json assets -q '.assets[].name')
+          for f in dist/*; do
+            name=$(basename "$f")
+            if echo "$existing" | grep -qx "$name"; then echo "keep $name"; else echo "upload $name"; gh release upload "$TAG" "$f"; fi
+          done
+          gh release view "$TAG" --json assets -q '.assets[] | "\(.name) \(.size) bytes, downloads: \(.download_count)"'
+
+  # 2) Publish the website itself.
+  deploy:
+    needs: release
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-
-      # GitHub refuses files over 100 MB, so the APK is stored in 90 MB parts and joined here.
-      - name: Join the APK
-        run: |
-          cat apk-parts/PremiumLauncher-1_0_1.apk.*.part > site/files/PremiumLauncher-1_0_1.apk
-          echo "$(cat apk-parts/PremiumLauncher-1_0_1.apk.sha256)  site/files/PremiumLauncher-1_0_1.apk" | sha256sum -c -
-          ls -la site/files
-
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
