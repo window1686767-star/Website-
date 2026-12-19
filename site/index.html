@@ -113,11 +113,6 @@ h1{
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   .pane{background:rgba(12,34,48,.82)} .glass-btn,.back{background:rgba(20,50,66,.8)}
 }
-.count{display:inline-flex;align-items:center;gap:10px;justify-self:center;padding:10px 20px;border-radius:999px;
-  background:var(--glass);border:1px solid var(--edge);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.4);font:500 14px 'Inter',sans-serif;color:var(--dim)}
-.count svg{width:18px;height:18px;stroke:var(--mint);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.count b{font:700 20px 'Pixelify Sans',monospace;color:var(--ink);letter-spacing:.04em;min-width:1ch}
 .dl{display:grid;gap:12px}
 .solo{width:min(460px,100%);display:grid;gap:16px}
 .solo .glass-btn{min-height:68px;font-size:16px;border-radius:28px}
@@ -152,7 +147,6 @@ h1{
   <section class="screen" id="launcher" hidden-screen aria-hidden="true">
     <button class="back" data-go="home" type="button" aria-label="Back"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
     <div class="solo">
-      <div class="count"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>View Download <b data-count="launcher">0</b></div>
       <a class="glass-btn" data-dl="launcher" href="#" download><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 20h16"/></svg><span></span></a>
     </div>
   </section>
@@ -161,11 +155,9 @@ h1{
     <button class="back" data-go="home" type="button" aria-label="Back"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
     <div class="mods">
       <div class="dl">
-        <div class="count"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>View Download <b data-count="mod121">0</b></div>
         <a class="glass-btn" data-dl="mod121" href="#" download><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 20h16"/></svg><span></span></a>
       </div>
       <div class="dl">
-        <div class="count"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>View Download <b data-count="mod26">0</b></div>
         <a class="glass-btn" data-dl="mod26" href="#" download><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 20h16"/></svg><span></span></a>
       </div>
     </div>
@@ -175,7 +167,7 @@ h1{
 <script src="config.js?v=2"></script>
 <script>
 (function(){
-  var CFG=window.SITE||{files:{}}, REL=CFG.release||null, base=(CFG.counterUrl||'').replace(/\/$/,'');
+  var CFG=window.SITE||{files:{}}, REL=CFG.release||null;
   function fileUrl(f){return REL?'https://github.com/'+REL.repo+'/releases/download/'+REL.tag+'/'+f.asset:f.src}
   var screens=['home','launcher','mods'];
   function show(name){
@@ -192,65 +184,11 @@ h1{
   history.replaceState(null,'',location.pathname+location.search);
   show('home');
 
-  /* counts */
-  var counts={};
-  function render(id,animate){
-    document.querySelectorAll('[data-count="'+id+'"]').forEach(function(el){
-      var to=counts[id]||0;
-      if(!animate||matchMedia('(prefers-reduced-motion:reduce)').matches){el.textContent=to.toLocaleString();return;}
-      var from=parseInt((el.textContent||'0').replace(/\D/g,''),10)||0, t0=performance.now();
-      (function step(t){var k=Math.min(1,(t-t0)/700);el.textContent=Math.round(from+(to-from)*k).toLocaleString();if(k<1)requestAnimationFrame(step)})(t0);
-    });
-  }
-  function localGet(id){return parseInt(localStorage.getItem('pl_count_'+id)||'0',10)||0}
-  /* Same number for everybody: GitHub counts the downloads of the release files */
-  var lastTap={};
-  function fetchRelease(){
-    return fetch('https://api.github.com/repos/'+REL.repo+'/releases/tags/'+REL.tag,{headers:{Accept:'application/vnd.github+json'}})
-      .then(function(r){if(!r.ok)throw 0;return r.json()})
-      .then(function(rel){
-        var by={};(rel.assets||[]).forEach(function(a){by[a.name]=a.download_count});
-        try{localStorage.setItem('pl_rel_cache',JSON.stringify(by))}catch(e){}
-        Object.keys(CFG.files).forEach(function(id){
-          var n=by[CFG.files[id].asset]||0;
-          // GitHub's number is the truth; keep my own +1 only for a few seconds after I tapped download
-          counts[id]=(Date.now()-(lastTap[id]||0)<20000)?Math.max(counts[id]||0,n):n; render(id,true);
-        });
-      });
-  }
-  function load(){
-    if(REL){
-      // forget every number an older version of the page saved in this browser
-      try{if(localStorage.getItem('pl_epoch')!==String(CFG.epoch||'')){
-        Object.keys(localStorage).forEach(function(k){if(/^pl_(count_|rel_cache)/.test(k))localStorage.removeItem(k)});
-        localStorage.setItem('pl_epoch',String(CFG.epoch||''))}}catch(e){}
-      // show the last number this browser saw straight away (GitHub limits how often one network may ask)
-      try{var c=JSON.parse(localStorage.getItem('pl_rel_cache')||'{}');
-        Object.keys(CFG.files).forEach(function(id){counts[id]=c[CFG.files[id].asset]||0;render(id)})}catch(e){}
-      fetchRelease().catch(function(){});
-      return;
-    }
-    Object.keys(CFG.files).forEach(function(id){
-      if(!base){try{counts[id]=localGet(id)}catch(e){counts[id]=0}render(id);return}
-      fetch(base+'/counts/'+id+'.json').then(function(r){return r.json()}).then(function(v){counts[id]=Number(v)||0;render(id,true)})
-        .catch(function(){counts[id]=0;render(id)});
-    });
-  }
-  function bump(id){
-    counts[id]=(counts[id]||0)+1; render(id,true); lastTap[id]=Date.now();
-    if(REL){setTimeout(function(){fetchRelease().catch(function(){})},6000);return}   // GitHub does the real counting
-    if(!base){try{localStorage.setItem('pl_count_'+id,counts[id])}catch(e){}return}
-    var body={};body[id]={'.sv':{increment:1}};
-    fetch(base+'/counts.json',{method:'PATCH',body:JSON.stringify(body),keepalive:true}).catch(function(){});
-  }
-
   /* download buttons come from config.js */
   document.querySelectorAll('[data-dl]').forEach(function(a){
     var id=a.dataset.dl, f=CFG.files[id]; if(!f) return;
     a.href=fileUrl(f); a.querySelector('span').textContent=f.label;
-    a.addEventListener('click',function(){bump(id)});
   });
-  load();
 
   /* light follows the pointer */
   document.querySelectorAll('.glass-btn').forEach(function(b){
